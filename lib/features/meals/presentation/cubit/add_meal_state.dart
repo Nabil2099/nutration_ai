@@ -1,3 +1,4 @@
+import '../../data/models/meal_photo_estimate.dart';
 import '../../data/models/suggested_food.dart';
 
 class AddMealState {
@@ -9,6 +10,9 @@ class AddMealState {
     this.filterByMealType = false,
     this.saving = false,
     this.errorMessage,
+    this.analyzingPhoto = false,
+    this.photoEstimate,
+    this.photoError,
   }) : portions = Map.unmodifiable(portions),
        customFoods = List.unmodifiable(customFoods);
 
@@ -21,6 +25,9 @@ class AddMealState {
   final bool filterByMealType;
   final bool saving;
   final String? errorMessage;
+  final bool analyzingPhoto;
+  final MealPhotoEstimate? photoEstimate;
+  final String? photoError;
 
   List<SuggestedFood> get allFoods => [
     ...customFoods,

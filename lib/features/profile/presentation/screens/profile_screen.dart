@@ -68,7 +68,12 @@ class _ProfileView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocBuilder<ProfileCubit, ProfileState>(
     builder: (context, state) => SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        18,
+        20,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

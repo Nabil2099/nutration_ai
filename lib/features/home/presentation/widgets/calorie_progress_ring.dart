@@ -21,6 +21,11 @@ class CalorieProgressRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final formattedGoal = NumberFormat.decimalPattern().format(goal.round());
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final isOver = goal > 0 && remaining < 0;
+    final activeColor = isOver ? const Color(0xFFC25B47) : AppColors.primary;
+    final targetProgress = progress.isFinite ? progress.clamp(0.0, 1.0) : 0.0;
+
     return Semantics(
       label: goal <= 0
           ? 'Set a daily goal'
@@ -28,8 +33,16 @@ class CalorieProgressRing extends StatelessWidget {
       child: SizedBox(
         width: 220.rw,
         height: 220.rw,
-        child: CustomPaint(
-          painter: _RingPainter(progress),
+        child: TweenAnimationBuilder<double>(
+          duration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 500),
+          curve: Curves.easeOutCubic,
+          tween: Tween<double>(end: targetProgress),
+          builder: (_, animatedProgress, child) => CustomPaint(
+            painter: _RingPainter(animatedProgress, activeColor: activeColor),
+            child: child,
+          ),
           child: Center(
             child: Padding(
               padding: EdgeInsets.all(30.rw),
@@ -41,14 +54,14 @@ class CalorieProgressRing extends StatelessWidget {
                     Text(
                       goal <= 0
                           ? 'SET A DAILY GOAL'
-                          : remaining < 0
+                          : isOver
                           ? 'OVER GOAL'
                           : 'REMAINING',
                       style: TextStyle(
                         fontSize: 11.5.rsp,
                         fontWeight: FontWeight.w600,
                         letterSpacing: 0.8,
-                        color: AppColors.textSecondary,
+                        color: isOver ? activeColor : AppColors.textSecondary,
                       ),
                     ),
                     SizedBox(height: 4.rh),
@@ -73,7 +86,9 @@ class CalorieProgressRing extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 15.rsp,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primaryBright,
+                              color: isOver
+                                  ? activeColor
+                                  : AppColors.primaryBright,
                             ),
                           ),
                         ],
@@ -99,9 +114,10 @@ class CalorieProgressRing extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  const _RingPainter(this.progress);
+  const _RingPainter(this.progress, {required this.activeColor});
 
   final double progress;
+  final Color activeColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -124,12 +140,13 @@ class _RingPainter extends CustomPainter {
         -math.pi / 2,
         math.pi * 2 * value,
         false,
-        paint..color = AppColors.primaryBright,
+        paint..color = activeColor,
       );
     }
   }
 
   @override
-  bool shouldRepaint(_RingPainter oldDelegate) =>
-      oldDelegate.progress != progress;
+  bool shouldRepaint(covariant _RingPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.activeColor != activeColor;
 }

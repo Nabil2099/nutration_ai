@@ -65,4 +65,30 @@ void main() {
   test('calendar keys cross year boundaries without UTC remapping', () {
     expect(dayKey(calendarDay(DateTime(2026, 1, 1), -1)), '2025-12-31');
   });
+  test(
+    'streak counts consecutive days including yesterday before first meal',
+    () {
+      final beforeToday = calculator.build(profile(), [
+        meal(500, key: '2026-11-14'),
+        meal(600, key: '2026-11-13'),
+      ], date);
+      expect(beforeToday.streakDays, 2);
+      expect(beforeToday.statusLabel, 'Ready to Log');
+      expect(beforeToday.macroStatusLabel, 'No Data');
+
+      final withToday = calculator.build(profile(), [
+        meal(1750, key: '2026-11-15'),
+        meal(500, key: '2026-11-14'),
+        meal(600, key: '2026-11-13'),
+      ], date);
+      expect(withToday.streakDays, 3);
+      expect(withToday.statusLabel, 'Goal Met');
+      expect(withToday.recentUniqueMeals.length, 1);
+
+      final broken = calculator.build(profile(), [
+        meal(500, key: '2026-11-13'),
+      ], date);
+      expect(broken.streakDays, 0);
+    },
+  );
 }

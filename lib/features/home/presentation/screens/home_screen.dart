@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/data/models/meal_entry.dart';
 import '../../../../core/theme/responsive.dart';
 import '../../../../core/widgets/app_error_view.dart';
 import '../cubit/home_cubit.dart';
@@ -10,6 +11,8 @@ import '../widgets/coach_teaser_card.dart';
 import '../widgets/daily_calories_chart.dart';
 import '../widgets/greeting_header.dart';
 import '../widgets/macro_progress_card.dart';
+import '../widgets/today_meals_card.dart';
+import '../widgets/water_intake_card.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -47,6 +50,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _deleteWithUndo(
+    BuildContext context,
+    HomeCubit cubit,
+    MealEntry meal,
+  ) async {
+    final deleted = await cubit.deleteMeal(meal);
+    if (!deleted || !context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Deleted ${meal.name}'),
+          action: cubit.onRestoreMeal == null
+              ? null
+              : SnackBarAction(
+                  label: 'Undo',
+                  onPressed: () => cubit.restoreMeal(meal),
+                ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) => BlocBuilder<HomeCubit, HomeState>(
     builder: (context, state) {
@@ -67,6 +92,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         name: state.profile!.name,
         date: cubit.clock(),
         onProfile: widget.onProfile,
+        streakDays: summary?.streakDays ?? 0,
+        statusLabel: summary?.statusLabel ?? 'Ready to Log',
+      );
+      final waterCard = WaterIntakeCard(
+        cups: state.waterCups,
+        targetCups: state.waterTargetCups,
+        onIncrement: cubit.addWaterCup,
+        onDecrement: cubit.removeWaterCup,
       );
 
       return RefreshIndicator(
@@ -74,7 +107,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.all(20.rw),
+            padding: EdgeInsets.fromLTRB(
+              20.rw,
+              20.rw,
+              20.rw,
+              20.rw + MediaQuery.paddingOf(context).bottom,
+            ),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1000),
@@ -89,6 +127,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         onLog: widget.onLog,
                       ),
                       const SizedBox(height: 20),
+                      waterCard,
+                      const SizedBox(height: 20),
                       CoachTeaserCard(onTap: widget.onCoach),
                     ] else if (constraints.maxWidth >= 720)
                       Row(
@@ -100,7 +140,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 CalorieBudgetCard(
                                   summary: summary,
                                   onLog: widget.onLog,
+                                  onEditGoal: widget.onProfile,
                                 ),
+                                const SizedBox(height: 20),
+                                waterCard,
                                 const SizedBox(height: 20),
                                 CoachTeaserCard(
                                   onTap: widget.onCoach,
@@ -119,13 +162,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 ),
                                 const SizedBox(height: 20),
                                 MacroProgressCard(summary: summary),
+                                const SizedBox(height: 20),
+                                TodayMealsCard(
+                                  meals: summary.todayMeals,
+                                  onLog: widget.onLog,
+                                  onDelete: cubit.onDeleteMeal == null
+                                      ? null
+                                      : (meal) => _deleteWithUndo(
+                                          context,
+                                          cubit,
+                                          meal,
+                                        ),
+                                ),
                               ],
                             ),
                           ),
                         ],
                       )
                     else ...[
-                      CalorieBudgetCard(summary: summary, onLog: widget.onLog),
+                      CalorieBudgetCard(
+                        summary: summary,
+                        onLog: widget.onLog,
+                        onEditGoal: widget.onProfile,
+                      ),
+                      const SizedBox(height: 20),
+                      waterCard,
                       const SizedBox(height: 20),
                       DailyCaloriesChart(
                         days: summary.sevenDayTotals,
@@ -133,6 +194,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                       const SizedBox(height: 20),
                       MacroProgressCard(summary: summary),
+                      const SizedBox(height: 20),
+                      TodayMealsCard(
+                        meals: summary.todayMeals,
+                        onLog: widget.onLog,
+                        onDelete: cubit.onDeleteMeal == null
+                            ? null
+                            : (meal) => _deleteWithUndo(context, cubit, meal),
+                      ),
                       const SizedBox(height: 20),
                       CoachTeaserCard(onTap: widget.onCoach, summary: summary),
                     ],

@@ -1,5 +1,9 @@
+import 'dart:typed_data';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../coach/data/services/ai_coach_service.dart';
+import '../../data/models/meal_photo_estimate.dart';
 import '../../data/models/suggested_food.dart';
 import 'add_meal_state.dart';
 
@@ -13,8 +17,14 @@ typedef MealSaver = Future<void> Function({
   required double fatG,
 });
 
+typedef MealPhotoAnalyzer = Future<MealPhotoEstimate> Function({
+  required Uint8List imageBytes,
+  required String mimeType,
+  String? mealType,
+});
+
 class AddMealCubit extends Cubit<AddMealState> {
-  AddMealCubit({this.onSave})
+  AddMealCubit({this.onSave, this.photoAnalyzer})
     : super(
         AddMealState(
           mealType: 'Lunch',
@@ -24,6 +34,7 @@ class AddMealCubit extends Cubit<AddMealState> {
       );
 
   final MealSaver? onSave;
+  final MealPhotoAnalyzer? photoAnalyzer;
 
   void selectMealType(String mealType) {
     if (AddMealState.mealTypes.contains(mealType)) {
@@ -94,6 +105,63 @@ class AddMealCubit extends Cubit<AddMealState> {
     );
   }
 
+  void clearPhotoEstimate() =>
+      emit(_copyWith(clearPhotoEstimate: true, clearPhotoError: true));
+
+  /// Estimates calories and macros for a captured or uploaded meal photo.
+  /// Never forwards the image to AI Coach automatically; the user decides.
+  Future<void> analyzePhoto({
+    required Uint8List imageBytes,
+    required String mimeType,
+  }) async {
+    if (state.analyzingPhoto || imageBytes.isEmpty) return;
+    final analyzer = photoAnalyzer ?? AiCoachService().analyzeMealPhoto;
+    emit(
+      _copyWith(
+        analyzingPhoto: true,
+        clearPhotoError: true,
+        clearPhotoEstimate: true,
+      ),
+    );
+    try {
+      final estimate = await analyzer(
+        imageBytes: imageBytes,
+        mimeType: mimeType,
+        mealType: state.mealType,
+      );
+      if (isClosed) return;
+      emit(_copyWith(analyzingPhoto: false, photoEstimate: estimate));
+    } on AiCoachException catch (e) {
+      if (isClosed) return;
+      emit(_copyWith(analyzingPhoto: false, photoError: e.message));
+    } catch (_) {
+      if (isClosed) return;
+      emit(
+        _copyWith(
+          analyzingPhoto: false,
+          photoError: 'Could not estimate calories from this photo. Try again.',
+        ),
+      );
+    }
+  }
+
+  /// Applies the current photo estimate as a selected custom meal so it can be
+  /// adjusted and logged.
+  bool applyPhotoEstimate() {
+    final estimate = state.photoEstimate;
+    if (estimate == null) return false;
+    addCustomFood(
+      name: estimate.mealName,
+      servingGrams: estimate.servingGrams,
+      calories: estimate.caloriesKcal,
+      proteinG: estimate.proteinG,
+      carbsG: estimate.carbsG,
+      fatG: estimate.fatG,
+      emoji: '📸',
+    );
+    return true;
+  }
+
   /// Persists the selected foods as a single meal entry. Returns `true` if
   /// saved successfully, `false` otherwise.
   Future<bool> submit() async {
@@ -152,6 +220,11 @@ class AddMealCubit extends Cubit<AddMealState> {
     bool? saving,
     String? errorMessage,
     bool clearError = false,
+    bool? analyzingPhoto,
+    MealPhotoEstimate? photoEstimate,
+    bool clearPhotoEstimate = false,
+    String? photoError,
+    bool clearPhotoError = false,
   }) => AddMealState(
     mealType: mealType ?? state.mealType,
     query: query ?? state.query,
@@ -160,5 +233,10 @@ class AddMealCubit extends Cubit<AddMealState> {
     filterByMealType: filterByMealType ?? state.filterByMealType,
     saving: saving ?? state.saving,
     errorMessage: clearError ? null : (errorMessage ?? state.errorMessage),
+    analyzingPhoto: analyzingPhoto ?? state.analyzingPhoto,
+    photoEstimate: clearPhotoEstimate
+        ? null
+        : (photoEstimate ?? state.photoEstimate),
+    photoError: clearPhotoError ? null : (photoError ?? state.photoError),
   );
 }

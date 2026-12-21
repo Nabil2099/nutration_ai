@@ -10,10 +10,12 @@ class CalorieBudgetCard extends StatelessWidget {
     super.key,
     required this.summary,
     required this.onLog,
+    this.onEditGoal,
   });
 
   final HomeSummary summary;
   final VoidCallback onLog;
+  final VoidCallback? onEditGoal;
 
   @override
   Widget build(BuildContext context) {
@@ -38,10 +40,15 @@ class CalorieBudgetCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Icon(
-                  Icons.tune_rounded,
-                  size: 20,
-                  color: AppColors.textSecondary,
+                IconButton(
+                  onPressed: onEditGoal,
+                  tooltip: 'Edit daily goals',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(
+                    Icons.tune_rounded,
+                    size: 20,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ],
             ),
@@ -140,8 +147,8 @@ class CalorieBudgetCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(26),
                 ),
               ),
-              icon: const Icon(Icons.add_circle_outline),
-              label: const Text('+ Quick Log Meal'),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Quick Log Meal'),
             ),
             if (!summary.hasLoggedMealsToday)
               const Padding(

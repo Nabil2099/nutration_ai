@@ -1,3 +1,4 @@
+import '../../../../core/data/models/meal_entry.dart';
 import '../../../../core/data/models/nutrition_goals.dart';
 
 class DailyCalories {
@@ -18,7 +19,15 @@ class HomeSummary {
     required this.carbsConsumedG,
     required this.fatConsumedG,
     required List<DailyCalories> sevenDayTotals,
-  }) : sevenDayTotals = List.unmodifiable(sevenDayTotals);
+    this.streakDays = 0,
+    this.statusLabel = 'Just Started',
+    this.macroStatusLabel = 'No Data',
+    List<MealEntry> todayMeals = const [],
+    List<MealEntry> recentUniqueMeals = const [],
+  }) : sevenDayTotals = List.unmodifiable(sevenDayTotals),
+       todayMeals = List.unmodifiable(todayMeals),
+       recentUniqueMeals = List.unmodifiable(recentUniqueMeals);
+
   final String userName;
   final String selectedDayKey;
   final NutritionGoals goals;
@@ -34,4 +43,9 @@ class HomeSummary {
   final double carbsConsumedG;
   final double fatConsumedG;
   final List<DailyCalories> sevenDayTotals;
+  final int streakDays;
+  final String statusLabel;
+  final String macroStatusLabel;
+  final List<MealEntry> todayMeals;
+  final List<MealEntry> recentUniqueMeals;
 }

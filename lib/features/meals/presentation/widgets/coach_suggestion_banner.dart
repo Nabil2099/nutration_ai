@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class CoachSuggestionBanner extends StatelessWidget {
-  const CoachSuggestionBanner({super.key});
+  const CoachSuggestionBanner({super.key, this.onTap});
+
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -11,13 +13,7 @@ class CoachSuggestionBanner extends StatelessWidget {
     borderRadius: BorderRadius.circular(18),
     child: InkWell(
       borderRadius: BorderRadius.circular(18),
-      onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'AI suggestions will be available when Coach is connected.',
-          ),
-        ),
-      ),
+      onTap: onTap,
       child: const Padding(
         padding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         child: Row(
@@ -30,10 +26,14 @@ class CoachSuggestionBanner extends StatelessWidget {
             SizedBox(width: 10),
             Expanded(
               child: Text(
-                'AI Suggestion: High-protein pairing based on your goals',
+                'Need meal ideas? Ask AI Coach for high-protein picks',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, color: AppColors.primary),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
               ),
             ),
             Icon(

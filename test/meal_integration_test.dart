@@ -94,10 +94,12 @@ void main() {
     await tester.tap(find.text('Add to My Log'));
     await tester.pumpAndSettle();
 
-    // Back on Home Dashboard with the newly added 220 kcal meal reflected.
+    // Back on Home Dashboard with the newly added 220 kcal meal reflected
+    // in both CalorieBudgetCard and TodayMealsCard.
     expect(find.text('Home Dashboard'), findsOneWidget);
     expect(find.text('1780'), findsOneWidget);
-    expect(find.text('220 kcal'), findsOneWidget);
+    expect(find.text('220 kcal'), findsNWidgets(2));
+    expect(find.text('Grilled Chicken Breast'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.runAsync(sessions.close);

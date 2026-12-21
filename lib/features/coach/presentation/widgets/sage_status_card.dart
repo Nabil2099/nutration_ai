@@ -3,19 +3,23 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class SageStatusCard extends StatelessWidget {
-  const SageStatusCard({super.key});
+  const SageStatusCard({super.key, this.onNewChat, this.subtitle});
+
+  final VoidCallback? onNewChat;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
       boxShadow: const [
         BoxShadow(
-          color: Color(0x0A0A5438),
-          blurRadius: 20,
-          offset: Offset(0, 6),
+          color: Color(0x080A5438),
+          blurRadius: 14,
+          offset: Offset(0, 4),
         ),
       ],
     ),
@@ -25,26 +29,26 @@ class SageStatusCard extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Container(
-              width: 46,
-              height: 46,
+              width: 40,
+              height: 40,
               decoration: const BoxDecoration(
                 color: AppColors.mintBadge,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
-                Icons.psychology_alt_outlined,
+                Icons.auto_awesome,
                 color: AppColors.primary,
-                size: 24,
+                size: 20,
               ),
             ),
             Positioned(
-              right: 0,
-              bottom: 0,
+              right: -1,
+              bottom: -1,
               child: Container(
-                width: 12,
-                height: 12,
+                width: 11,
+                height: 11,
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
+                  color: AppColors.primaryBright,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2),
                 ),
@@ -62,25 +66,25 @@ class SageStatusCard extends StatelessWidget {
                   const Text(
                     'Sage AI',
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
                       color: AppColors.textPrimary,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 7),
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
+                      horizontal: 7,
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.mintBadge,
-                      borderRadius: BorderRadius.circular(12),
+                      color: AppColors.primaryContainer,
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Text(
-                      'Active',
+                      'Protected',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 10,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary,
                       ),
@@ -88,21 +92,31 @@ class SageStatusCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 2),
-              const Text(
-                'Syncing with your weekly metabolic log',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              const SizedBox(height: 1),
+              Text(
+                subtitle ?? 'Synced with your daily nutrition log',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ],
           ),
         ),
-        const Icon(
-          Icons.tune_rounded,
-          size: 20,
-          color: AppColors.textSecondary,
-        ),
-        const SizedBox(width: 8),
-        const Icon(Icons.more_vert, size: 20, color: AppColors.textSecondary),
+        if (onNewChat != null)
+          IconButton(
+            onPressed: onNewChat,
+            tooltip: 'New chat',
+            visualDensity: VisualDensity.compact,
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.surfaceVariant,
+              foregroundColor: AppColors.primary,
+              minimumSize: const Size(34, 34),
+            ),
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+          ),
       ],
     ),
   );

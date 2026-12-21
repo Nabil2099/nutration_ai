@@ -8,11 +8,14 @@ import '../features/auth/presentation/screens/login_screen.dart';
 import '../features/auth/presentation/screens/sign_up_screen.dart';
 import '../features/splash/presentation/screens/splash_screen.dart';
 import '../features/onboarding/presentation/screens/onboarding_screen.dart';
+import '../features/home/data/services/water_tracker_service.dart';
 import '../features/home/presentation/cubit/home_cubit.dart';
 import '../features/profile/presentation/screens/profile_screen.dart';
+import '../core/data/models/meal_entry.dart';
 import '../core/data/services/user_profile_service.dart';
 import '../core/data/services/meal_reader.dart';
 import '../core/navigation/main_shell.dart';
+import '../core/navigation/meal_photo_forwarder.dart';
 import '../core/widgets/app_error_view.dart';
 import 'cubit/app_cubit.dart';
 import 'cubit/app_state.dart';
@@ -23,11 +26,17 @@ class AppGate extends StatelessWidget {
     required this.auth,
     required this.profiles,
     this.mealReader,
+    this.waterTracker,
+    this.onDeleteMeal,
+    this.onRestoreMeal,
     this.screens = const TeamScreens(),
   });
   final AuthService auth;
   final UserProfileService profiles;
   final MealPeriodReader? mealReader;
+  final WaterTrackerService? waterTracker;
+  final Future<void> Function(String uid, String mealId)? onDeleteMeal;
+  final Future<void> Function(String uid, MealEntry meal)? onRestoreMeal;
   final TeamScreens screens;
   @override
   Widget build(BuildContext context) => BlocBuilder<AppCubit, AppState>(
@@ -61,11 +70,24 @@ class AppGate extends StatelessWidget {
             ),
           );
           // A session-scoped navigator disposes all pushed pages on logout/UID change.
-          return BlocProvider(
+          return MultiRepositoryProvider(
             key: ValueKey(state.profile!.uid),
-            create: (_) =>
-                HomeCubit(profiles, mealReader)..start(state.profile!.uid),
-            child: _SessionNavigator(screens: sessionScreens),
+            providers: [
+              RepositoryProvider<MealPhotoForwarder>(
+                create: (_) => MealPhotoForwarder(),
+                dispose: (forwarder) => forwarder.dispose(),
+              ),
+            ],
+            child: BlocProvider(
+              create: (_) => HomeCubit(
+                profiles,
+                mealReader,
+                waterTracker: waterTracker,
+                onDeleteMeal: onDeleteMeal,
+                onRestoreMeal: onRestoreMeal,
+              )..start(state.profile!.uid),
+              child: _SessionNavigator(screens: sessionScreens),
+            ),
           );
       }
     },

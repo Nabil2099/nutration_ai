@@ -48,6 +48,32 @@ class ProfileSettingsCard extends StatelessWidget {
     if (selected != null) onUnitsChanged(selected);
   }
 
+  Future<void> _confirmLogOut(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: const Text('Log out?'),
+        content: const Text(
+          'Your meals and daily goals are safely saved in your account.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            child: const Text('Log Out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) onLogOut();
+  }
+
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
@@ -92,7 +118,7 @@ class ProfileSettingsCard extends StatelessWidget {
         _SettingsRow(
           icon: Icons.logout_rounded,
           label: 'Log Out',
-          onTap: onLogOut,
+          onTap: () => _confirmLogOut(context),
         ),
       ],
     ),

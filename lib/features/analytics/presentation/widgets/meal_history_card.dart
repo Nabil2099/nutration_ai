@@ -4,9 +4,10 @@ import '../../../../core/data/models/meal_entry.dart';
 import '../../../../core/theme/app_colors.dart';
 
 class MealHistoryCard extends StatelessWidget {
-  const MealHistoryCard({super.key, required this.meal});
+  const MealHistoryCard({super.key, required this.meal, this.onDelete});
 
   final MealEntry meal;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +72,24 @@ class MealHistoryCard extends StatelessWidget {
                   color: AppColors.textSecondary,
                 ),
               ),
+              if (onDelete != null) ...[
+                const SizedBox(height: 4),
+                IconButton(
+                  onPressed: onDelete,
+                  tooltip: 'Delete ${meal.name}',
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 28,
+                    minHeight: 28,
+                  ),
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    size: 18,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
             ],
           ),
         ],

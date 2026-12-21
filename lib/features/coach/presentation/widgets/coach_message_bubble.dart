@@ -13,12 +13,14 @@ class CoachMessageBubble extends StatelessWidget {
     required this.meals,
     required this.carbsGoalG,
     this.onQuickPrompt,
+    this.onAddSuggestedMeal,
   });
 
   final CoachMessage message;
   final List<MealEntry> meals;
   final double carbsGoalG;
   final ValueChanged<String>? onQuickPrompt;
+  final VoidCallback? onAddSuggestedMeal;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +50,23 @@ class CoachMessageBubble extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
+                    if (message.imageBytes != null) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            maxWidth: 220,
+                            maxHeight: 160,
+                          ),
+                          child: Image.memory(
+                            message.imageBytes!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     Text(
                       message.text,
                       style: const TextStyle(
@@ -88,17 +107,18 @@ class CoachMessageBubble extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Container(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.border.withValues(alpha: 0.7)),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x0A0A5438),
-              blurRadius: 20,
-              offset: Offset(0, 6),
+              color: Color(0x080A5438),
+              blurRadius: 16,
+              offset: Offset(0, 4),
             ),
           ],
         ),
@@ -227,34 +247,16 @@ class CoachMessageBubble extends StatelessWidget {
                 ),
               ),
             ],
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceVariant,
-                borderRadius: BorderRadius.circular(14),
+            if (message.suggestedMeal != null) ...[
+              const SizedBox(height: 12),
+              _SuggestedMealLogCard(
+                meal: message.suggestedMeal!,
+                logged: message.mealLogged,
+                loading: message.loggingMeal,
+                onAdd: onAddSuggestedMeal,
               ),
-              child: const Row(
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    size: 15,
-                    color: AppColors.textSecondary,
-                  ),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Informational guidance only · Non-medical advice',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (onQuickPrompt != null) ...[
+            ],
+            if (onQuickPrompt != null && message.id != 'welcome') ...[
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
@@ -314,6 +316,117 @@ class CoachMessageBubble extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Compact meal log card inside an AI Coach response allowing 1-tap logging.
+class _SuggestedMealLogCard extends StatelessWidget {
+  const _SuggestedMealLogCard({
+    required this.meal,
+    required this.logged,
+    required this.loading,
+    this.onAdd,
+  });
+
+  final CoachMealLogSuggestion meal;
+  final bool logged;
+  final bool loading;
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: AppColors.cardTint,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: const BoxDecoration(
+                color: AppColors.mintBadge,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.restaurant_rounded,
+                size: 18,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    meal.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '~${meal.caloriesKcal.round()} kcal · ${meal.servingGrams.round()}g · '
+                    'P:${meal.proteinG.round()}g C:${meal.carbsG.round()}g F:${meal.fatG.round()}g',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        FilledButton.icon(
+          onPressed: logged || loading || onAdd == null ? null : onAdd,
+          style: FilledButton.styleFrom(
+            backgroundColor: logged
+                ? AppColors.primaryContainer
+                : AppColors.primary,
+            foregroundColor: logged ? AppColors.primary : Colors.white,
+            disabledBackgroundColor: AppColors.primaryContainer,
+            disabledForegroundColor: AppColors.primary,
+            minimumSize: const Size.fromHeight(42),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+            ),
+          ),
+          icon: loading
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Icon(
+                  logged ? Icons.check_circle_rounded : Icons.add_rounded,
+                  size: 18,
+                ),
+          label: Text(
+            logged
+                ? 'Added to Log'
+                : loading
+                ? 'Adding…'
+                : 'Add to Log',
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Renders `**bold**` spans and clean bullet points without raw markdown symbols.
